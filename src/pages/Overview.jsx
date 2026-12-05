@@ -31,7 +31,7 @@ function FetchPrompt({ onFetch }) {
 
 export default function Overview({
   assets, stocks, sectors, cis, alerts, timeframe,
-  status, hasData, onFetch, cisChartData, cisServerInfo,
+  status, hasData, onFetch, onSelectStock, cisChartData, cisServerInfo,
   sparklines, sparkLoading, dataHealth, onOpenSector,
 }) {
   const isLoading = status === 'loading';
@@ -65,10 +65,11 @@ export default function Overview({
           timeframe={timeframe}
           sectors={sectors}
           sparklines={sparklines}
+          onSelectStock={onSelectStock}
         />
         <div className="flex flex-col gap-[18px]">
           <AlertsFeed alerts={alerts} hasData={hasData} />
-          <HeatStrip sectors={sectors} assets={assets} onOpenSector={onOpenSector} />
+          <HeatStrip sectors={sectors} assets={assets} timeframe={timeframe} onOpenSector={onOpenSector} />
         </div>
       </div>
 

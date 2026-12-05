@@ -19,6 +19,7 @@ export default function Sidebar({
   const closeRef = useRef(null);
   const sidebarRef = useRef(null);
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  const [skipTransition, setSkipTransition] = useState(false);
   const toneText = TONE_TEXT[cis.regimeClass] ?? TONE_TEXT.neutral;
   const toneBg   = TONE_BG[cis.regimeClass]   ?? TONE_BG.neutral;
   const pct      = Math.max(2, Math.min(98, ((cis.total + 100) / 200) * 100));
@@ -28,10 +29,20 @@ export default function Sidebar({
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
-    const update = event => setIsDesktop(event.matches);
+    let rafId = null;
+    const update = event => {
+      setSkipTransition(true);
+      setIsDesktop(event.matches);
+      rafId = requestAnimationFrame(() => {
+        rafId = requestAnimationFrame(() => setSkipTransition(false));
+      });
+    };
     setIsDesktop(query.matches);
     query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
+    return () => {
+      query.removeEventListener('change', update);
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -75,7 +86,7 @@ export default function Sidebar({
       aria-modal={!isDesktop && isOpen ? 'true' : undefined}
       className={clsx(
         'fixed top-0 left-0 bottom-0 w-[min(300px,86vw)] lg:w-[240px] bg-bg-s border-r border-bd flex flex-col z-50 backdrop-blur-[24px] backdrop-saturate-[160%]',
-        'transition-transform duration-200 ease-out',
+        skipTransition ? 'transition-none' : 'transition-transform duration-200 ease-out',
         isOpen ? 'translate-x-0' : '-translate-x-full',
         isCollapsed ? 'lg:-translate-x-full' : 'lg:translate-x-0',
         isOpen && 'shadow-[12px_0_40px_-12px_rgba(0,0,0,0.6)] lg:shadow-none',
@@ -112,8 +123,11 @@ export default function Sidebar({
             {!hasData ? '—' : cis.total}
           </span>
           {hasData && cis.trendDelta != null && (
-            <span className="font-mono text-[12px] font-semibold text-bear">
-              ↓ {cis.trendDelta}
+            <span className={clsx(
+              'font-mono text-[12px] font-semibold num',
+              cis.trendDelta > 0 ? 'text-bull' : cis.trendDelta < 0 ? 'text-bear' : 'text-tm',
+            )}>
+              {cis.trendDelta > 0 ? `↑ +${cis.trendDelta}` : cis.trendDelta < 0 ? `↓ ${cis.trendDelta}` : '→ 0'}
             </span>
           )}
         </div>

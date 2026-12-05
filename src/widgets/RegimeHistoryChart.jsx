@@ -20,7 +20,7 @@ export default function RegimeHistoryChart({ data, events, toneVar, toneHex }) {
               <stop offset="95%" stopColor={toneVar.includes('var') ? toneHex : toneVar} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={multiDay ? fmtDate : fmtTime} minTickGap={24} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-tm)', fontSize: 9, fontFamily: 'monospace' }} />
+          <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} tickFormatter={multiDay ? fmtDate : fmtTime} minTickGap={42} interval="preserveStartEnd" tickLine={false} axisLine={false} tick={{ fill: 'var(--color-tm)', fontSize: 10, fontFamily: 'monospace' }} />
           <YAxis domain={[-100, 100]} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-tm)', fontSize: 9, fontFamily: 'monospace' }} />
           <ReferenceArea y1={-100} y2={-40} fill="rgba(249, 112, 112, 0.08)" ifOverflow="hidden" />
           <ReferenceArea y1={-40} y2={-15} fill="rgba(232, 176, 74, 0.08)" ifOverflow="hidden" />

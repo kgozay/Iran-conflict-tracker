@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import clsx from 'clsx';
-import { JSE_STOCKS } from './data/stocks.js';
+import { JSE_STOCKS, ALL_YAHOO_SYMBOLS } from './data/stocks.js';
 import { deriveSectors } from './utils/sectors.js';
 import { mergeFundamentals } from './utils/fundamentals.js';
 import { computeCIS }    from './utils/scoring.js';
@@ -27,12 +27,7 @@ function PageFallback() {
   return <div role="status" className="p-8 text-[13px] text-tm">Loading dashboard view…</div>;
 }
 
-const ALL_SPARK_SYMBOLS = [
-  'BZ=F','GC=F','PL=F','PA=F','USDZAR=X','MTF=F','^TNX',
-  'GFI.JO','ANG.JO','IMP.JO','VAL.JO','SOL.JO',
-  'FSR.JO','SBK.JO','CPI.JO','SHP.JO','NPN.JO',
-  'PRX.JO','CFR.JO','AGL.JO','MTN.JO','SSW.JO',
-];
+const ALL_SPARK_SYMBOLS = ALL_YAHOO_SYMBOLS;
 
 const EMPTY_CIS = {
   total: 0, regime: 'NO DATA', regimeClass: 'neutral',
@@ -49,13 +44,16 @@ export default function App() {
   const [page,        setPage]       = useState('overview');
   const [timeframe,   setTimeframe]  = useState('1D');
   const [drillSector, setDrillSector] = useState('All');
+  const [drillTicker, setDrillTicker] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem('jse_sidebar_collapsed') === 'true'
   );
   const [theme,       setTheme]      = useState(() => localStorage.getItem('jse_theme') ?? 'dark');
+  const [skipLayoutTransition, setSkipLayoutTransition] = useState(false);
   const menuButtonRef = useRef(null);
   const contentRef = useRef(null);
+  const mainRef = useRef(null);
   const startupRef = useRef(false);
 
   const {
@@ -74,12 +72,17 @@ export default function App() {
     }
   }, []);
 
-  /* Jump from any page straight into one sector on the drilldown page */
-  const openSector = useCallback((sector) => {
+  /* Jump from any page straight into one sector (and optional stock) on the drilldown page */
+  const openSector = useCallback((sector, ticker = null) => {
     setDrillSector(sector);
+    setDrillTicker(ticker);
     navigateTo('drilldown');
-    requestAnimationFrame(() => document.getElementById('main-content')?.scrollTo({ top: 0 }));
+    requestAnimationFrame(() => mainRef.current?.scrollTo({ top: 0, behavior: 'auto' }));
   }, [navigateTo]);
+
+  const handleSelectStock = useCallback((stock) => {
+    openSector(stock.sector, stock.ticker);
+  }, [openSector]);
 
   const openSidebar = useCallback(() => setSidebarOpen(true), []);
   const toggleSidebar = useCallback(() => {
@@ -106,6 +109,27 @@ export default function App() {
   useEffect(() => {
     if (contentRef.current) contentRef.current.inert = sidebarOpen;
   }, [sidebarOpen]);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    let rafId = null;
+    const onResize = (event) => {
+      setSkipLayoutTransition(true);
+      if (event.matches) setSidebarOpen(false);
+      rafId = requestAnimationFrame(() => {
+        rafId = requestAnimationFrame(() => setSkipLayoutTransition(false));
+      });
+    };
+    query.addEventListener('change', onResize);
+    return () => {
+      query.removeEventListener('change', onResize);
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [page]);
 
 
   const {
@@ -138,19 +162,20 @@ export default function App() {
     fetchFundamentals(JSE_STOCKS.map(s => s.ticker));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sectors = useMemo(() => deriveSectors(stocks), [stocks]);
+  const sectors1D = useMemo(() => deriveSectors(stocks, '1D'), [stocks]);
+  const sectors = useMemo(() => deriveSectors(stocks, timeframe), [stocks, timeframe]);
   const hasData = status === 'live' || status === 'cached';
   const dataHealth = useMemo(
     () => buildDataHealth({ assets, stocks, status, lastFetch, sparklines, sourceHealth }),
     [assets, stocks, status, lastFetch, sparklines, sourceHealth]
   );
 
-  const cisInput = useMemo(() => buildCISInput(assets, sectors), [assets, sectors]);
+  const cisInput = useMemo(() => buildCISInput(assets, sectors1D), [assets, sectors1D]);
 
   const cis    = useMemo(() => hasData ? computeCIS(cisInput) : EMPTY_CIS, [hasData, cisInput]);
   const alerts = useMemo(
-    () => hasData ? computeAlerts({ assets, sectors, stocks }) : [],
-    [hasData, assets, sectors, stocks]
+    () => hasData ? computeAlerts({ assets, sectors: sectors1D, stocks }) : [],
+    [hasData, assets, sectors1D, stocks]
   );
 
   // Log CIS reading to history on successful live fetch
@@ -183,12 +208,16 @@ export default function App() {
   });
 
   const handleExport = useCallback((key) => {
+    if (!hasData && key !== 'cis-history-csv') {
+      addToast('Fetch market data before exporting', 'info', 3000);
+      return;
+    }
     if (key === 'watchlist-csv') exportWatchlistCSV(stocks, timeframe);
     if (key === 'macro-csv')     exportMacroCSV(assets);
     if (key === 'snapshot-json') exportSnapshotJSON(assets, stocks, sectors, cis, alerts);
     if (key === 'cis-history-csv') exportCISHistoryCSV(cisHistory);
     addToast('File downloaded', 'info', 2000);
-  }, [stocks, assets, sectors, cis, alerts, timeframe, cisHistory, addToast]);
+  }, [hasData, stocks, assets, sectors, cis, alerts, timeframe, cisHistory, addToast]);
 
   const shared = {
     assets, stocks, sectors, cis, alerts, history,
@@ -197,8 +226,10 @@ export default function App() {
     sparklines, sparkLoading,
     cisChartData, cisHistory, cisServerInfo,
     onOpenSector: openSector,
+    onSelectStock: handleSelectStock,
     onNavigate: navigateTo,
     drillSector, setDrillSector,
+    drillTicker, setDrillTicker,
   };
 
   return (
@@ -226,13 +257,14 @@ export default function App() {
         ref={contentRef}
         aria-hidden={sidebarOpen || undefined}
         className={clsx(
-          'flex flex-col flex-1 overflow-hidden ml-0 transition-[margin] duration-200 ease-out',
+          'flex flex-col flex-1 overflow-hidden ml-0',
+          skipLayoutTransition ? 'transition-none' : 'transition-[margin] duration-200 ease-out',
           sidebarCollapsed ? 'lg:ml-0' : 'lg:ml-[240px]',
         )}
       >
         <TopBar
           page={page}
-          status={status} progress={progress}
+          status={status} progress={progress} hasData={hasData}
           onFetch={handleFetch}
           timeframe={timeframe}   setTimeframe={setTimeframe}
           onExport={handleExport}
@@ -243,7 +275,7 @@ export default function App() {
           theme={theme} setTheme={setTheme}
           notifyEnabled={notifyEnabled} notifySupported={notifySupported} onToggleNotify={toggleNotify}
         />
-        <main id="main-content" tabIndex="-1" className="flex-1 overflow-y-auto">
+        <main id="main-content" ref={mainRef} tabIndex="-1" className="relative z-10 flex-1 overflow-y-auto">
           <Suspense fallback={<PageFallback />}>
             {page === 'overview'  && <Overview          {...shared} />}
             {page === 'macro'     && <MacroTransmission {...shared} />}

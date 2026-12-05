@@ -401,7 +401,7 @@ function MacroStrip({ assets, hasData }) {
     { label:'Gold Spot',    key:'gold',      asset: assets.gold,      inv: false },
     { label:'Platinum',     key:'platinum',  asset: assets.platinum,  inv: false },
     { label:'Palladium',    key:'palladium', asset: assets.palladium, inv: false },
-    { label:'PGM Basket',   key:'pgm',       asset: { price: pgmPrice, changePct: pgmPct, source: '60/40 synth' }, inv: false },
+    { label:'PGM Basket',   key:'pgm',       asset: { price: pgmPrice, changePct: pgmPct, source: '60/40 blend' }, inv: false },
     { label:'US 10Y Yield', key:'us10y',     asset: assets.us10y,     inv: true  },
   ];
 
@@ -448,9 +448,9 @@ function MacroStrip({ assets, hasData }) {
               </div>
             </div>
 
-            <div className="text-[10.5px] font-mono text-ts flex items-center justify-between pt-1 border-t border-bd/60 mt-1">
-              <span>{priceStr ?? '—'}</span>
-              {src && <span className="text-[10px] text-tx truncate ml-1">{src}</span>}
+            <div className="text-[10.5px] font-mono text-ts flex items-center justify-between gap-1 pt-1 border-t border-bd/60 mt-1">
+              <span className="truncate">{priceStr ?? '—'}</span>
+              {src && <span className="text-[10px] text-tx whitespace-nowrap shrink-0">{src}</span>}
             </div>
           </SpotlightCard>
         );
@@ -474,7 +474,11 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
   const goldPrc  = assets.gold?.price;
   const us10yChg = assets.us10y?.changePct;
   const us10yPrc = assets.us10y?.price;
-  const us10ySrc = assets.us10y?.source || 'fetching…';
+  const us10ySrc = !hasData
+    ? 'awaiting fetch'
+    : us10yPrc == null
+      ? 'unavailable'
+      : (assets.us10y?.source || 'Yahoo');
 
   const oilEvidence = getChannelEvidence(brentChg, 2, sectors, [
     { sector: 'Energy', direction: 1 }, { sector: 'Banks', direction: -1 }, { sector: 'Retailers', direction: -1 },
@@ -649,11 +653,23 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
           losers: ['Listed Property / REITs (GRT, RDF)', 'High-Multiple Growth (CPI, PRX)'],
           neutral: ['JSE Resource Majors'],
       },
-      netImpact: {
-          verdict: (us10yChg ?? 0) > 0 ? 'Multiple Contraction on Long-Duration SA Equities' : 'Discount Rate Easing: Valuation Tailwinds for EMs',
-          note: 'Higher global discount rates restrict equity multiples for capital importers',
-          cls: (us10yChg ?? 0) > 0 ? 'text-bear' : 'text-bull',
-      },
+      netImpact: !hasData || us10yChg == null
+        ? {
+            verdict: 'Awaiting US 10Y yield reading',
+            note: 'Live 10-year Treasury yield required to evaluate duration pressure',
+            cls: 'text-tm',
+          }
+        : us10yChg > 0
+          ? {
+              verdict: 'Multiple Contraction on Long-Duration SA Equities',
+              note: 'Higher global discount rates restrict equity multiples for capital importers',
+              cls: 'text-bear',
+            }
+          : {
+              verdict: 'Discount Rate Easing: Valuation Tailwinds for EMs',
+              note: 'Lower global discount rates ease valuation pressure on EM equities',
+              cls: 'text-bull',
+            },
     },
   ];
 
@@ -813,32 +829,37 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
               )}
             </div>
             <p className="text-[11.5px] text-tm mb-4">Thresholds use the current 1D market snapshot. Historical comparisons are omitted until their sources and calculation windows can be verified.</p>
-            <div className="flex flex-col max-h-[420px] overflow-y-auto">
-              {Object.entries(THEMATIC_META).map(([id, sig], i, arr) => {
-                const triggered  = triggeredIds.has(id);
-                const liveAlert  = alerts.find(a => a.id === id);
-                const lvlKey     = !hasData ? 'off' : !triggered ? 'off' : liveAlert?.lvl === 'green' ? 'green' : liveAlert?.lvl === 'amber' ? 'amber' : 'red';
-                return (
-                  <div key={id}
-                    className={clsx('flex items-start justify-between gap-2.5 py-3', i < arr.length - 1 && 'border-b border-bd')}>
-                    <div className="min-w-0 flex-1">
-                      <div className={clsx('text-[12.5px] font-medium', triggered && hasData ? 'text-tp' : 'text-ts')}>
-                        {sig.name}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {Object.entries(THEMATIC_META)
+                .sort(([idA], [idB]) => Number(hasData && triggeredIds.has(idB)) - Number(hasData && triggeredIds.has(idA)))
+                .map(([id, sig]) => {
+                  const triggered  = triggeredIds.has(id);
+                  const liveAlert  = alerts.find(a => a.id === id);
+                  const lvlKey     = !hasData ? 'off' : !triggered ? 'off' : liveAlert?.lvl === 'green' ? 'green' : liveAlert?.lvl === 'amber' ? 'amber' : 'red';
+                  return (
+                    <div key={id}
+                      className={clsx(
+                        'flex items-start justify-between gap-2.5 p-3.5 rounded-xl border transition-colors',
+                        triggered && hasData ? 'bg-bg-h border-bd-x' : 'bg-bg-e border-bd',
+                      )}>
+                      <div className="min-w-0 flex-1">
+                        <div className={clsx('text-[12.5px] font-medium', triggered && hasData ? 'text-tp' : 'text-ts')}>
+                          {sig.name}
+                        </div>
+                        <div className="text-[11px] text-tm mt-[3px]">{sig.detail}</div>
+                        {triggered && liveAlert?.text && (
+                          <div className="text-[11px] text-warn mt-1 truncate">{liveAlert.text}</div>
+                        )}
                       </div>
-                      <div className="text-[10.5px] text-tm mt-[3px]">{sig.detail}</div>
-                      {triggered && liveAlert?.text && (
-                        <div className="text-[11px] text-warn mt-1 truncate">{liveAlert.text}</div>
-                      )}
+                      <span className={clsx(
+                        'flex-shrink-0 font-mono text-[9.5px] font-semibold tracking-[0.06em] px-[8px] py-[3px] rounded border whitespace-nowrap mt-0.5',
+                        STATUS_CLS[lvlKey],
+                      )}>
+                        {!hasData ? 'NO DATA' : triggered ? 'TRIGGERED' : 'OFF'}
+                      </span>
                     </div>
-                    <span className={clsx(
-                      'flex-shrink-0 font-mono text-[9.5px] font-semibold tracking-[0.06em] px-[8px] py-[3px] rounded border whitespace-nowrap mt-0.5',
-                      STATUS_CLS[lvlKey],
-                    )}>
-                      {!hasData ? 'NO DATA' : triggered ? 'TRIGGERED' : 'OFF'}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </Card>
         </div>

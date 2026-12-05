@@ -50,21 +50,32 @@ function RefreshButton({ isLoading, progress, onFetch }) {
 }
 
 export default function TopBar({
-  page, status, progress,
+  page, status, progress, hasData = true,
   onFetch, timeframe, setTimeframe,
   onExport, onMenuClick, menuOpen, sidebarCollapsed, menuButtonRef,
   notifyEnabled, notifySupported, onToggleNotify,
 }) {
   const [exportOpen, setExportOpen] = useState(false);
   const exportRef = useRef(null);
+  const exportBtnRef = useRef(null);
 
   useEffect(() => {
     if (!exportOpen) return;
     function handler(e) {
       if (exportRef.current && !exportRef.current.contains(e.target)) setExportOpen(false);
     }
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        setExportOpen(false);
+        exportBtnRef.current?.focus();
+      }
+    }
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [exportOpen]);
 
   const meta      = PAGE_META[page] ?? PAGE_META.overview;
@@ -75,7 +86,7 @@ export default function TopBar({
   const loadingText = isLoading && progress ? ` · ${progress}` : '';
 
   return (
-    <header className="bg-bg/95 border-b border-bd flex-shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between px-4 sm:px-6 lg:px-8 py-4 lg:py-[18px] gap-3 lg:gap-4 backdrop-blur-[24px] backdrop-saturate-[160%]">
+    <header className="relative z-30 bg-bg/95 border-b border-bd flex-shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between px-4 sm:px-6 lg:px-8 py-4 lg:py-[18px] gap-3 lg:gap-4 backdrop-blur-[24px] backdrop-saturate-[160%]">
 
       {/* ── Left: hamburger + eyebrow + title (magazine cover treatment) ── */}
       <div className="flex items-center gap-2.5 min-w-0 w-full lg:w-auto">
@@ -104,7 +115,7 @@ export default function TopBar({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="mag-eyebrow whitespace-nowrap">
-              <span className="sm:hidden">{meta.kicker} · {shortDay.toLowerCase()}</span>
+              <span className="sm:hidden">{meta.kicker.toLowerCase()} · {shortDay.toLowerCase()}</span>
               <span className="hidden sm:inline">{meta.kicker.toLowerCase()} · {dayStr.toLowerCase()}{loadingText}</span>
             </span>
           </div>
@@ -134,31 +145,42 @@ export default function TopBar({
         {/* Export dropdown */}
         {onExport && (
           <div className="relative" ref={exportRef}>
-            <button type="button" onClick={() => setExportOpen(v => !v)}
+            <button ref={exportBtnRef} type="button" onClick={() => setExportOpen(v => !v)}
               aria-expanded={exportOpen} aria-haspopup="menu"
               aria-label="Export data"
               className="w-11 sm:w-auto min-h-11 lg:min-h-0 flex items-center justify-center gap-1.5 px-0 sm:px-4 py-[9px] text-[12.5px] font-medium text-ts
                          border border-bd rounded-lg hover:text-tp hover:border-ts transition-colors cursor-pointer">
-              <DownloadIcon className="w-3.5 h-3.5" />
+              <DownloadIcon className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="sr-only sm:not-sr-only">Export</span>
             </button>
             {exportOpen && (
-              <div role="menu" className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1 glass rounded-xl z-[100] min-w-[190px] py-1">
+              <div role="menu" aria-label="Export options" className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 menu-surface rounded-xl z-[100] min-w-[205px] py-1.5">
+                {!hasData && (
+                  <div className="px-4 py-1.5 text-[11px] font-mono text-tm border-b border-bd mb-1">
+                    Fetch data to enable export
+                  </div>
+                )}
                 {[
                   { label: 'Watchlist CSV',  key: 'watchlist-csv',  Icon: TableIcon     },
                   { label: 'Macro CSV',      key: 'macro-csv',      Icon: LineChartIcon },
                   { label: 'Snapshot JSON',  key: 'snapshot-json',  Icon: FileIcon      },
                   { label: 'CIS history CSV', key: 'cis-history-csv', Icon: ChartIcon    },
-                ].map(({ label, key, Icon }) => (
-                  <button key={key} type="button"
-                    role="menuitem"
-                    onClick={() => { onExport(key); setExportOpen(false); }}
-                    className="w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-[13px] text-ts
-                               hover:text-tp hover:bg-bg-h transition-colors cursor-pointer whitespace-nowrap">
-                    <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-                    {label}
-                  </button>
-                ))}
+                ].map(({ label, key, Icon }) => {
+                  const disabled = !hasData && key !== 'cis-history-csv';
+                  return (
+                    <button key={key} type="button"
+                      role="menuitem"
+                      aria-disabled={disabled}
+                      onClick={() => { onExport(key); setExportOpen(false); }}
+                      className={clsx(
+                        'w-full min-h-11 flex items-center gap-2.5 px-4 py-2 text-[13px] transition-colors whitespace-nowrap',
+                        disabled ? 'text-tx opacity-60 cursor-not-allowed' : 'text-tp hover:bg-bg-h cursor-pointer',
+                      )}>
+                      <Icon className="w-3.5 h-3.5 flex-shrink-0 text-ts" aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

@@ -30,10 +30,11 @@ function extractReturns(asset, history, stocks) {
 function cellColor(r, diagonal) {
   if (diagonal) return 'var(--color-bd)';
   if (r == null) return 'var(--color-bg-e)';
-  const alpha = 0.12 + Math.abs(r) * 0.55;
-  return r >= 0
-    ? `rgba(52,211,153,${alpha.toFixed(2)})`
-    : `rgba(249,112,112,${alpha.toFixed(2)})`;
+  if (Math.abs(r) < 0.10) return 'var(--color-bg-e)';
+  const alpha = 0.14 + Math.abs(r) * 0.52;
+  return r > 0
+    ? `rgba(var(--color-bull-rgb), ${alpha.toFixed(2)})`
+    : `rgba(var(--color-bear-rgb), ${alpha.toFixed(2)})`;
 }
 
 const COL_TEMPLATE = `100px repeat(${N}, 1fr)`;
@@ -61,13 +62,14 @@ export default function CorrelationHeatmap({ history, stocks }) {
     <Card>
       <CardHeader title="20D correlation" kicker="MACRO → JSE" italic="heatmap" />
       <div className="overflow-x-auto mt-3">
-        <div style={{ minWidth: 560 }}>
+        <div role="grid" aria-label="20-day cross-asset correlation matrix" style={{ minWidth: 560 }}>
           {/* Column header row */}
-          <div className="grid gap-[2px] mb-[3px]" style={{ gridTemplateColumns: COL_TEMPLATE }}>
-            <div />
+          <div role="row" className="grid gap-[2px] mb-[3px]" style={{ gridTemplateColumns: COL_TEMPLATE }}>
+            <div role="columnheader" />
             {ASSETS.map(a => (
               <div
                 key={a.short}
+                role="columnheader"
                 className="font-mono text-[10px] text-ts text-center leading-none py-[5px] px-[2px] truncate"
                 title={a.name}
               >
@@ -78,19 +80,21 @@ export default function CorrelationHeatmap({ history, stocks }) {
 
           {/* Matrix rows */}
           {ASSETS.map((asset, i) => (
-            <div key={asset.short} className="grid gap-[2px] mb-[2px]" style={{ gridTemplateColumns: COL_TEMPLATE }}>
+            <div key={asset.short} role="row" className="grid gap-[2px] mb-[2px]" style={{ gridTemplateColumns: COL_TEMPLATE }}>
               {/* Row label */}
-              <div className="font-mono text-[10px] text-tp self-center text-right pr-[10px] truncate" title={asset.name}>
+              <div role="rowheader" className="font-mono text-[10px] text-tp self-center text-right pr-[10px] truncate" title={asset.name}>
                 {asset.short}
               </div>
               {/* Cells */}
               {matrix[i].map((cell, j) => (
                 <div
                   key={j}
-                  className="h-[26px] flex items-center justify-center font-mono text-[11px] rounded-[3px]"
+                  role="gridcell"
+                  aria-label={cell.diag ? `${asset.name} diagonal` : `${asset.name} vs ${ASSETS[j].name}: ${cell.text} across ${cell.count} sessions`}
+                  className="h-[26px] flex items-center justify-center font-mono text-[11px] rounded-[3px] num"
                   style={{
                     backgroundColor: cellColor(cell.r, cell.diag),
-                    color: cell.diag ? 'var(--color-tm)' : 'var(--color-tp)',
+                    color: cell.diag || (cell.r != null && Math.abs(cell.r) < 0.10) ? 'var(--color-tm)' : 'var(--color-tp)',
                   }}
                   title={cell.diag ? `${asset.name}: ${cell.count} sessions` : `${asset.name} and ${ASSETS[j].name}: ${cell.count} shared sessions${cell.r == null ? ' (at least 10 required)' : ''}`}
                 >

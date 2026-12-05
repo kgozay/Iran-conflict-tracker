@@ -29,15 +29,15 @@ function num(value) {
 /**
  * Normalise one symbol's fundamentals.
  * - P/E is kept only when positive (loss-making companies have no meaningful P/E).
- * - JSE instruments are quoted in cents (currency "ZAc"), so market cap is divided by 100.
+ * - Yahoo Finance quotes JSE share prices in cents (currency "ZAc"), but already
+ *   reports `marketCap` in full Rand (ZAR), so do not divide by 100.
  */
 function normaliseFundamentals({ trailingPE, marketCap, currency }) {
   const pe  = num(trailingPE);
   const cap = num(marketCap);
-  const inCents = currency === 'ZAc' || currency === 'ZAC';
   return {
     pe:           pe != null && pe > 0 ? +pe.toFixed(1) : null,
-    marketCapZar: cap != null && cap > 0 ? Math.round(inCents ? cap / 100 : cap) : null,
+    marketCapZar: cap != null && cap > 0 ? Math.round(cap) : null,
     currency:     currency || null,
   };
 }

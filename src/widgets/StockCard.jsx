@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { getSignal, SIGNAL_CLS } from '../utils/signals.js';
 import { FUNDAMENTALS_NOTE } from '../data/stocks.js';
 
-function Sparkline({ ticker, points }) {
+function Sparkline({ ticker, points, isUp }) {
   const W = 200, H = 34;
   const min = Math.min(...points), max = Math.max(...points), range = max - min || 1;
   const line = points.map((value, i) =>
-    `${i === 0 ? 'M' : 'L'} ${((i / (points.length - 1)) * W).toFixed(1)},${(H - ((value - min) / range) * H).toFixed(1)}`
+    `${i === 0 ? 'M' : 'L'} ${((i / (points.length - 1)) * W).toFixed(1)},${(H - ((value - min) / range) * (H - 4) - 2).toFixed(1)}`
   ).join(' ');
+  const baseY = (H - ((points[0] - min) / range) * (H - 4) - 2).toFixed(1);
   const fill = `${line} L ${W},${H} L 0,${H} Z`;
-  const col = points[points.length - 1] >= points[0] ? '52,211,153' : '249,112,112';
+  const positive = isUp ?? (points[points.length - 1] >= points[0]);
+  const toneVar = positive ? 'var(--color-bull)' : 'var(--color-bear)';
   const id = `s_${ticker.replace(/[^a-z0-9]/gi, '_')}`;
 
   return (
@@ -18,18 +20,19 @@ function Sparkline({ ticker, points }) {
       className="w-full block mt-2.5" style={{ height: 32 }}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stopColor={`rgb(${col})`} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={`rgb(${col})`} stopOpacity="0"    />
+          <stop offset="0%"   stopColor={toneVar} stopOpacity="0.24" />
+          <stop offset="100%" stopColor={toneVar} stopOpacity="0"    />
         </linearGradient>
       </defs>
+      <line x1="0" y1={baseY} x2={W} y2={baseY} stroke="var(--color-tm)" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="3 3" />
       <path d={fill} fill={`url(#${id})`} />
-      <path d={line} stroke={`rgb(${col})`} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" fill="none" />
+      <path d={line} stroke={toneVar} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" fill="none" />
       {/* Terminal dot */}
       {(() => {
         const pts = line.split(' ').filter(p => p.includes(','));
         const last = pts[pts.length - 1]?.split(',');
         if (!last) return null;
-        return <circle cx={last[0]} cy={last[1]} r="2.5" fill={`rgb(${col})`} />;
+        return <circle cx={last[0]} cy={last[1]} r="2.5" fill={toneVar} />;
       })()}
     </svg>
   );
@@ -55,7 +58,8 @@ function fundamentalsLabel(stock) {
   return { mark: '*', isLiveish: false, title: FUNDAMENTALS_NOTE };
 }
 
-export default function StockCard({ stock, sparkline, change, period = '1D' }) {
+export default function StockCard({ stock, sparkline, change, period = '1D', highlighted = false }) {
+  const cardRef = useRef(null);
   const chg    = change !== undefined ? change : (stock.changePct ?? null);
   const isUp   = (chg ?? 0) >= 0;
   const signal = getSignal(chg);
@@ -63,8 +67,20 @@ export default function StockCard({ stock, sparkline, change, period = '1D' }) {
   const points = sparkline?.points?.filter(value => Number.isFinite(value));
   const fund   = fundamentalsLabel(stock);
 
+  useEffect(() => {
+    if (highlighted && cardRef.current) {
+      cardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlighted]);
+
   return (
-    <div className="glass rounded-[14px] p-[16px_20px] transition-all hover:-translate-y-px">
+    <div
+      ref={cardRef}
+      className={clsx(
+        'glass rounded-[14px] p-[16px_20px] transition-all hover:-translate-y-px',
+        highlighted && 'ring-2 ring-warn border-warn',
+      )}
+    >
       {/* Ticker + live dot */}
       <div className="flex items-center justify-between mb-1">
         <span className="font-mono text-[11.5px] font-semibold text-ts">{stock.display} <span className="font-sans font-normal text-tm">· {stock.sector}</span></span>
@@ -96,7 +112,7 @@ export default function StockCard({ stock, sparkline, change, period = '1D' }) {
 
       {/* Sparkline */}
       {points?.length >= 3
-        ? <Sparkline ticker={stock.ticker} points={points} />
+        ? <Sparkline ticker={stock.ticker} points={points} isUp={chg != null ? isUp : undefined} />
         : (
           <div className="h-8 mt-2.5 flex items-center">
             <span className="text-[11px] text-tx">No intraday chart</span>

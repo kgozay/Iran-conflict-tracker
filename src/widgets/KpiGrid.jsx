@@ -49,7 +49,7 @@ function changeContext(assetKey, timeframe, unit) {
   return timeframe === '1D' ? unit : timeframe;
 }
 
-function KpiSparkline({ assetKey, points, chg }) {
+function KpiSparkline({ assetKey, points, good }) {
   const path = useMemo(() => {
     if (!points || points.length < 3) return null;
     const W = 200, H = 40;
@@ -58,19 +58,18 @@ function KpiSparkline({ assetKey, points, chg }) {
     const range = max - min || Math.abs(min) * 0.001 || 1;
     const coords = points.map((d, i) => ({
       x: (i / (points.length - 1)) * W,
-      y: H - ((d - min) / range) * (H * 0.9),
+      y: H - ((d - min) / range) * (H * 0.85) - 2,
     }));
     const line = coords.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const fill = `${line} L ${W},${H} L 0,${H} Z`;
     const last = coords[coords.length - 1];
-    return { line, fill, W, H, last };
+    const baseY = coords[0].y;
+    return { line, fill, W, H, last, baseY };
   }, [points]);
 
   if (!path) return null;
 
-  const up  = (chg ?? 0) >= 0;
-  const col = up ? '52,211,153' : '249,112,112';
-  const hex = up ? '#34d399' : '#f97070';
+  const toneVar = good ? 'var(--color-bull)' : 'var(--color-bear)';
   const id  = `kpi_grad_${assetKey}`;
 
   return (
@@ -78,14 +77,16 @@ function KpiSparkline({ assetKey, points, chg }) {
       className="w-full block" style={{ height: path.H }} aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stopColor={`rgb(${col})`} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={`rgb(${col})`} stopOpacity="0"    />
+          <stop offset="0%"   stopColor={toneVar} stopOpacity="0.24" />
+          <stop offset="100%" stopColor={toneVar} stopOpacity="0"    />
         </linearGradient>
       </defs>
+      <line x1="0" y1={path.baseY.toFixed(1)} x2={path.W} y2={path.baseY.toFixed(1)}
+        stroke="var(--color-tm)" strokeOpacity="0.32" strokeWidth="1" strokeDasharray="3 3" />
       <path d={path.fill} fill={`url(#${id})`} />
-      <path d={path.line} className="sparkline-path" stroke={`rgb(${col})`} strokeWidth="1.5" fill="none"
+      <path d={path.line} className="sparkline-path" stroke={toneVar} strokeWidth="1.6" fill="none"
         strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={path.last.x.toFixed(1)} cy={path.last.y.toFixed(1)} r="2.5" fill={hex} />
+      <circle cx={path.last.x.toFixed(1)} cy={path.last.y.toFixed(1)} r="2.5" fill={toneVar} />
     </svg>
   );
 }
@@ -127,11 +128,11 @@ function KpiCard({ assetKey, asset, timeframe, sparklineData, sparkLoading }) {
       className="glass rounded-[16px] p-5 sm:p-[22px_26px_20px] flex flex-col min-h-[240px] sm:min-h-[260px]"
     >
       {/* Header — KPI name now uses italic serif (magazine touch) */}
-      <div className="flex items-center justify-between">
-        <span className="mag-kpi-name">{name}</span>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="mag-kpi-name whitespace-nowrap truncate min-w-0" title={name}>{name}</span>
         {badge && (
           <span aria-label={`Data source: ${badge.label}`} className={clsx(
-            'font-mono text-[9.5px] px-[7px] py-[2px] rounded border tracking-[0.04em]',
+            'font-mono text-[9.5px] px-[7px] py-[2px] rounded border tracking-[0.04em] flex-shrink-0',
             badge.cls,
           )} title={badge.title}>
             {badge.label}
@@ -156,7 +157,7 @@ function KpiCard({ assetKey, asset, timeframe, sparklineData, sparkLoading }) {
       <div className="mt-5 mb-4">
         {showSpark
           ? spark?.points?.length >= 3
-            ? <KpiSparkline assetKey={assetKey} points={spark.points} chg={changePct} />
+            ? <KpiSparkline assetKey={assetKey} points={spark.points} good={good} />
             : sparkLoading
               ? <SparklineSkeleton />
               : <div className="h-[40px]" />

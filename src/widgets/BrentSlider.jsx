@@ -36,8 +36,10 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
   const isShocked = scenarioBrent !== livePrice || zar !== 0 || gold !== 0;
   const resetToLive = () => applyPresetValues(initPrice, 0, 0);
 
-  // Sector calculations based on all three factors
-  const scenarios = SECTORS.map(s => {
+  // Sector calculations based on all three factors (excluding Watchlist average, shown in summary footer)
+  const sectorRows = SECTORS.filter(s => s.name !== 'Watchlist average');
+  const fallbackWatchlist = SECTORS.find(s => s.name === 'Watchlist average');
+  const scenarios = sectorRows.map(s => {
     const brentImpact = s.brentSlope * deltaBrent;
     const zarImpact   = s.zarSlope * zar;
     const goldImpact  = s.goldSlope * gold;
@@ -60,8 +62,10 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
   });
 
   const avgWatchlistImpact = watchlistSims.length > 0
-    ? +(watchlistSims.reduce((acc, s) => acc + s.simPct, 0) / watchlistSims.length).toFixed(2)
-    : 0;
+    ? +(watchlistSims.reduce((acc, s) => acc + s.simPct, 0) / watchlistSims.length).toFixed(1)
+    : fallbackWatchlist
+      ? +(fallbackWatchlist.brentSlope * deltaBrent + fallbackWatchlist.zarSlope * zar + fallbackWatchlist.goldSlope * gold).toFixed(1)
+      : 0;
 
   const sortedSims = [...watchlistSims].sort((a, b) => b.simPct - a.simPct);
   const topGainers  = sortedSims.filter(s => s.simPct > 0).slice(0, 3);
@@ -91,7 +95,7 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
         {/* Sliders Left: Brent */}
         <div className="flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11.5px] font-semibold text-tp tracking-[0.02em]">Brent crude</span>
+            <span className="text-[11.5px] font-semibold text-tp tracking-[0.02em]">Brent Crude</span>
             <div className="text-right">
               <span className="font-mono text-[16px] leading-none text-warn font-bold">${brent}</span>
               <span className="font-mono text-[10.5px] text-tm ml-0.5">/bbl</span>
@@ -235,8 +239,8 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
                 {scenarios.map(s => (
                   <tr key={s.name} className="hover:bg-bg-h transition-colors border-b border-bd">
                     <td className="py-1.5 px-2 text-ts text-[11px]">{s.name}</td>
-                    <td className={clsx('py-1.5 px-2 text-right font-bold text-[10px]', getCellCls(s.pct))}>
-                      {s.pct >= 0 ? '+' : ''}{s.pct}%
+                    <td className={clsx('py-1.5 px-2 text-right font-bold text-[10px] num', getCellCls(s.pct))}>
+                      {s.pct >= 0 ? '+' : ''}{s.pct.toFixed(1)}%
                     </td>
                     <td className="py-1.5 px-2 text-right">
                       <div className="h-1.5 w-[80px] bg-bg-e rounded-full overflow-hidden inline-block align-middle">
@@ -249,6 +253,22 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr className="bg-bg-h border-t-2 border-bd-x font-semibold">
+                  <td className="py-2 px-2 text-tp text-[11px]">Watchlist average</td>
+                  <td className={clsx('py-2 px-2 text-right font-bold text-[10.5px] num', getCellCls(avgWatchlistImpact))}>
+                    {avgWatchlistImpact >= 0 ? '+' : ''}{avgWatchlistImpact.toFixed(1)}%
+                  </td>
+                  <td className="py-2 px-2 text-right">
+                    <div className="h-1.5 w-[80px] bg-bg-e rounded-full overflow-hidden inline-block align-middle">
+                      <div
+                        className={clsx('h-full rounded-full transition-all duration-300', avgWatchlistImpact >= 0 ? 'bg-bull' : 'bg-bear')}
+                        style={{ width:`${Math.min(100, Math.abs(avgWatchlistImpact) * 8)}%`, marginLeft: avgWatchlistImpact >= 0 ? '50%' : `${50 - Math.min(50, Math.abs(avgWatchlistImpact)*8)}%` }}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </div>
@@ -270,10 +290,10 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
                     <div className="text-[11px] text-ts mt-0.5">Average simulated shift across JSE universe</div>
                   </div>
                   <div className={clsx(
-                    'font-serif text-[32px] leading-none tracking-[-0.01em] font-bold',
+                    'font-serif text-[32px] leading-none tracking-[-0.01em] font-bold num',
                     avgWatchlistImpact >= 0 ? 'text-bull' : 'text-bear'
                   )}>
-                    {avgWatchlistImpact >= 0 ? '+' : ''}{avgWatchlistImpact.toFixed(2)}%
+                    {avgWatchlistImpact >= 0 ? '+' : ''}{avgWatchlistImpact.toFixed(1)}%
                   </div>
                 </div>
 
@@ -318,7 +338,7 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
           </div>
 
           <div className="text-tm text-[10.5px] font-mono leading-relaxed mt-4">
-            *Linear multi-factor model scales JSE ticker moves to brent delta ({deltaBrent>=0?'+':''}${deltaBrent}) and ZAR ({zar>=0?'+':''}{zar}%) and Gold ({gold>=0?'+':''}{gold}%) shocks.
+            *Linear multi-factor model scales JSE ticker moves to Brent delta ({deltaBrent>=0?'+':''}${deltaBrent}) and ZAR ({zar>=0?'+':''}{zar}%) and Gold ({gold>=0?'+':''}{gold}%) shocks.
           </div>
         </div>
       </div>

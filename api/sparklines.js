@@ -155,7 +155,7 @@ module.exports = async function(req, res) {
   const symbols = (qs.symbols || '').trim();
   if (!symbols) return err(res, 'symbols query param required', 400);
 
-  const symList = symbols.split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 25);
+  const symList = symbols.split(',').map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 60);
   if (!symList.length) return err(res, 'No valid symbols', 400);
 
   try {

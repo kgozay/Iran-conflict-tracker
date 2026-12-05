@@ -21,18 +21,20 @@ function getTimeframeChange(stock, tf) {
   return stock.changePct ?? null;
 }
 
-function MiniSparkline({ points }) {
+function MiniSparkline({ points, isUp }) {
   if (!points || points.length < 3) return <div style={{ width: 52, height: 18 }} />;
   const W = 52, H = 18;
   const min = Math.min(...points), max = Math.max(...points);
   const range = max - min || Math.abs(min) * 0.0005 || 1;
   const line = points.map((v, i) =>
-    `${i === 0 ? 'M' : 'L'} ${((i / (points.length - 1)) * W).toFixed(1)},${(H - ((v - min) / range) * H).toFixed(1)}`
+    `${i === 0 ? 'M' : 'L'} ${((i / (points.length - 1)) * W).toFixed(1)},${(H - ((v - min) / range) * (H - 4) - 2).toFixed(1)}`
   ).join(' ');
-  const chg = points[points.length - 1] - (points[0] || 0);
-  const col = chg >= 0 ? '#34d399' : '#f97070';
+  const baseY = (H - ((points[0] - min) / range) * (H - 4) - 2).toFixed(1);
+  const positive = isUp ?? (points[points.length - 1] >= (points[0] || 0));
+  const col = positive ? 'var(--color-bull)' : 'var(--color-bear)';
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true" style={{ display: 'block' }}>
+      <line x1="0" y1={baseY} x2={W} y2={baseY} stroke="var(--color-tm)" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="2 2" />
       <path d={line} stroke={col} strokeWidth="1.5" fill="none" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
@@ -65,8 +67,9 @@ function SortArrow({ active, dir }) {
   return <span className={clsx('ml-1 text-[8px]', active ? 'text-warn' : 'text-tx')}>{active ? (dir === 'asc' ? '▲' : '▼') : '·'}</span>;
 }
 
-export default function Watchlist({ stocks, timeframe = '1D', sparklines }) {
+export default function Watchlist({ stocks, timeframe = '1D', sparklines, onSelectStock }) {
   const [filter, setFilter] = useState('ALL');
+  const [query, setQuery] = useState('');
   const [sort, setSort] = useState({ key: 'move', dir: 'desc' });
   const [showAll, setShowAll] = useState(false);
   const [csvDone, setCsvDone] = useState(false);
@@ -79,7 +82,14 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines }) {
   }), [stocks, timeframe]);
 
   const filtered = useMemo(() => {
-    const base = filter === 'ALL' ? rows : rows.filter(s => s.sector === filter);
+    const q = query.trim().toLowerCase();
+    const base = rows.filter(s => {
+      if (filter !== 'ALL' && s.sector !== filter) return false;
+      if (!q) return true;
+      return (s.display || '').toLowerCase().includes(q)
+        || (s.name || '').toLowerCase().includes(q)
+        || (s.sector || '').toLowerCase().includes(q);
+    });
     return [...base].sort((a, b) => {
       const av = sortValue(a, sort.key);
       const bv = sortValue(b, sort.key);
@@ -88,10 +98,10 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines }) {
       if (as === bs) return 0;
       return sort.dir === 'asc' ? (as > bs ? 1 : -1) : (as < bs ? 1 : -1);
     });
-  }, [rows, filter, sort]);
+  }, [rows, filter, query, sort]);
 
-  // Long lists are collapsed to the biggest movers; sector filters are short enough to show in full.
-  const canCollapse = filter === 'ALL' && filtered.length > COLLAPSED_ROWS;
+  // Long lists are collapsed to the biggest movers; sector/search filters show in full.
+  const canCollapse = filter === 'ALL' && !query.trim() && filtered.length > COLLAPSED_ROWS;
   const visible = canCollapse && !showAll ? filtered.slice(0, COLLAPSED_ROWS) : filtered;
 
   function toggleSort(key) {
@@ -109,33 +119,54 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines }) {
   return (
     <Card>
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 mb-[18px] flex-wrap">
+      <div className="flex items-start justify-between gap-3 mb-3 flex-wrap">
         <div>
           <div className="font-serif text-[22px] text-tp leading-[1.1]">
             JSE <span className="italic text-warn">watchlist</span>
           </div>
           <div className="text-[12px] text-tm mt-1">
-            {filtered.length} names · {liveCount} live · sorted by {SORT_LABELS[sort.key] ?? sort.key}
+            {filtered.length} names · {liveCount} live · sorted by {SORT_LABELS[sort.key] ?? sort.key}{onSelectStock ? ' · click row to inspect' : ''}
           </div>
         </div>
 
-        {/* Filter pills + CSV */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Search + CSV */}
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-52">
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search ticker or name…"
+              aria-label="Filter watchlist by ticker or company name"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full min-h-11 sm:min-h-0 px-3 py-[6px] text-[12px] text-tp placeholder:text-tx bg-bg-e border border-bd rounded-lg focus:border-bd-x"
+            />
+          </div>
+          <button type="button" onClick={handleCsv}
+            className="min-h-11 sm:min-h-0 shrink-0 inline-flex items-center gap-1.5 px-3 py-[6px] text-[12px] text-ts border border-bd rounded-lg hover:text-tp hover:border-ts transition-colors cursor-pointer">
+            {csvDone ? <><CheckIcon className="w-3 h-3" aria-hidden="true" />Saved</> : <><DownloadIcon className="w-3 h-3" aria-hidden="true" />CSV</>}
+          </button>
+        </div>
+      </div>
+
+      {/* Filter pills + mobile controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-[16px]">
+        <div className="flex items-center gap-1.5 sm:flex-wrap pill-strip-mobile scrollbar-none">
           {SECTOR_FILTERS.map(f => (
             <button key={f} type="button" onClick={() => setFilter(f)}
               aria-pressed={f === filter}
               className={clsx(
-                'min-h-11 sm:min-h-0 px-3 py-[5px] text-[12px] font-medium rounded-full cursor-pointer transition-colors',
+                'shrink-0 min-h-11 sm:min-h-0 px-3 py-[5px] text-[12px] font-medium rounded-full cursor-pointer transition-colors snap-start',
                 f === filter ? 'text-ink bg-paper' : 'text-ts hover:text-tp',
               )}
               style={f === filter ? { color: 'var(--color-ink)' } : {}}>
               {f === 'ALL' ? 'All' : f === 'Gold Miners' ? 'Gold' : f === 'Consumer Staples' ? 'Staples' : f}
             </button>
           ))}
-          <button type="button" onClick={handleCsv}
-            className="min-h-11 sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-[5px] text-[12px] text-ts border border-bd rounded-full hover:text-tp hover:border-ts transition-colors cursor-pointer ml-1">
-            {csvDone ? <><CheckIcon className="w-3 h-3" />Saved</> : <><DownloadIcon className="w-3 h-3" />CSV</>}
-          </button>
+        </div>
+
+        <div className="flex items-center gap-2 sm:hidden">
           <label className="sm:hidden flex items-center gap-2 min-h-11 px-3 text-[12px] text-ts border border-bd rounded-full">
             Detail
             <select
@@ -223,12 +254,13 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines }) {
                 { key: 'changePct',   label: chgLabel,      align: 'right' },
                 { key: 'sector',      label: 'Sector',      align: 'right' },
                 { key: 'signal',      label: 'Signal',      align: 'right', hideMobile: true },
-                { key: 'spark',       label: '',            align: 'right', hideMobile: true },
+                { key: 'spark',       label: 'Sparkline',   align: 'right', hideMobile: true },
               ].map(col => (
                 <th key={col.key} scope="col"
                   aria-sort={sort.key === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   className={clsx(
-                    'text-[11px] font-medium text-tm tracking-[0.05em] uppercase pb-2 px-1',
+                    'text-[11px] font-medium text-tm tracking-[0.05em] uppercase pb-2',
+                    col.key === 'changePct' ? 'pl-1 pr-4' : col.key === 'sector' ? 'pl-3 pr-2' : 'px-1.5',
                     col.align === 'right' ? 'text-right' : 'text-left',
                     col.hideMobile && 'hidden sm:table-cell',
                     col.hideTablet && 'hidden md:table-cell',
@@ -258,33 +290,48 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines }) {
               const sigCls = SIGNAL_CLS[signal] ?? 'bg-bg-e text-ts border-bd';
               return (
                 <tr key={s.ticker}
+                  onClick={() => onSelectStock?.(s)}
                   className={clsx(
                     'hover:bg-bg-h transition-colors',
+                    onSelectStock && 'cursor-pointer',
                     i < arr.length - 1 && 'border-b border-bd',
                   )}>
-                  <td className="py-3 px-1">
-                    <span className="font-mono text-[12px] font-semibold text-tp tracking-[0.04em]">{s.display || s.ticker}</span>
+                  <td className="py-3 px-1.5">
+                    {onSelectStock ? (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onSelectStock(s); }}
+                        className="font-mono text-[12px] font-semibold text-tp tracking-[0.04em] hover:text-warn cursor-pointer text-left"
+                        aria-label={`Inspect ${s.name} (${s.display || s.ticker}) in Sector Drilldown`}
+                      >
+                        {s.display || s.ticker}
+                      </button>
+                    ) : (
+                      <span className="font-mono text-[12px] font-semibold text-tp tracking-[0.04em]">{s.display || s.ticker}</span>
+                    )}
                   </td>
-                  <td className="py-3 px-1 text-[13.5px] text-tp">{s.name}</td>
-                  <td className="py-3 px-1 text-left hidden md:table-cell">
+                  <td className="py-3 px-1.5 text-[13.5px] text-tp">{s.name}</td>
+                  <td className="py-3 px-1.5 text-left hidden md:table-cell">
                     {s.sensitivity ? (
                       <span className={clsx('font-mono text-[10.5px] px-2 py-0.5 rounded-md border whitespace-nowrap', SENSITIVITY_CLS[s.sensType] ?? SENSITIVITY_CLS.neutral)}>
                         {s.sensitivity}
                       </span>
                     ) : <span className="text-tm text-[12px]">—</span>}
                   </td>
-                  <td className="py-3 px-1 text-right font-mono text-[13px] font-semibold text-tp">{fmtP(s.price)}</td>
-                  <td className={clsx('py-3 px-1 text-right font-mono text-[13px] font-semibold', chg == null ? 'text-tm' : isUp ? 'text-bull' : 'text-bear')}>
+                  <td className="py-3 px-1.5 text-right font-mono text-[13px] font-semibold text-tp num">{fmtP(s.price)}</td>
+                  <td className={clsx('py-3 pl-1 pr-4 text-right font-mono text-[13px] font-semibold num', chg == null ? 'text-tm' : isUp ? 'text-bull' : 'text-bear')}>
                     {chg == null ? '—' : `${isUp ? '+' : ''}${chg.toFixed(2)}%`}
                   </td>
-                  <td className="py-3 px-1 text-right text-[12px] text-ts whitespace-nowrap">{s.sector}</td>
-                  <td className="py-3 px-1 text-right hidden sm:table-cell">
+                  <td className="py-3 pl-3 pr-2 text-right text-[12px] text-ts whitespace-nowrap">{s.sector}</td>
+                  <td className="py-3 px-1.5 text-right hidden sm:table-cell">
                     {signal
                       ? <span className={clsx('font-mono text-[10px] px-[7px] py-[2px] rounded-full border whitespace-nowrap', sigCls)}>{signal}</span>
                       : <span className="text-tm text-[12px]">—</span>}
                   </td>
-                  <td className="py-3 px-1 text-right hidden sm:table-cell">
-                    <MiniSparkline points={sparklines?.[s.ticker]?.points} />
+                  <td className="py-3 px-1.5 text-right hidden sm:table-cell">
+                    <div className="flex justify-end">
+                      <MiniSparkline points={sparklines?.[s.ticker]?.points} isUp={chg != null ? isUp : undefined} />
+                    </div>
                   </td>
                 </tr>
               );

@@ -34,29 +34,10 @@ function useReducedMotion() {
  * Critically-damped spring; same feel as react-bits/CountUp without framer.
  * Usage: <CountUp to={88.42} decimals={2} suffix="%" />
  */
-export function CountUp({ to, from = 0, duration = 1.6, decimals = 0, suffix = '', className = '' }) {
-  const [v, setV] = useState(from);
-  const reducedMotion = useReducedMotion();
-  useEffect(() => {
-    if (to == null || Number.isNaN(to)) { setV(to); return; }
-    if (reducedMotion) { setV(to); return undefined; }
-    let raf, start = null;
-    // easeOutQuart — fast acceleration that settles cleanly inside `duration`s
-    const ease = t => 1 - Math.pow(1 - t, 4);
-    function tick(now) {
-      if (start == null) start = now;
-      const t = Math.min(1, (now - start) / (duration * 1000));
-      setV(from + (to - from) * ease(t));
-      if (t < 1) raf = requestAnimationFrame(tick);
-      else setV(to);
-    }
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to, from, duration, reducedMotion]);
-
-  if (v == null || Number.isNaN(v)) return <span className={className}>—</span>;
+export function CountUp({ to, decimals = 0, suffix = '', className = '' }) {
+  if (to == null || Number.isNaN(to)) return <span className={className}>—</span>;
   const opts = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
-  return <span className={'num ' + className}>{v.toLocaleString('en-US', opts)}{suffix}</span>;
+  return <span className={'num ' + className}>{to.toLocaleString('en-US', opts)}{suffix}</span>;
 }
 
 /* ── FX2 · ShinyText ───────────────────────────────────────────────────

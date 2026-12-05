@@ -329,21 +329,17 @@ export default function MorningNote({ assets, sectors, cis, stocks, alerts, hasD
           {note && (
             <button onClick={handleCopy}
               className="inline-flex items-center gap-1.5 px-[14px] py-2 text-[11.5px] font-medium text-ts bg-bg-h border border-bd rounded-lg hover:text-tp transition-colors cursor-pointer">
-              {copied ? <><CheckIcon className="w-3.5 h-3.5" />Copied</> : <><CopyIcon className="w-3.5 h-3.5" />Copy</>}
+              {copied ? <><CheckIcon className="w-3.5 h-3.5" aria-hidden="true" />Copied</> : <><CopyIcon className="w-3.5 h-3.5" aria-hidden="true" />Copy</>}
             </button>
           )}
-          <button onClick={() => note ? generate(true) : generate()} disabled={loading || !hasData}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-[14px] py-2 text-[11.5px] font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
-              note ? 'text-ts bg-bg-h border border-bd hover:text-tp' : 'bg-paper hover:opacity-90',
-            )}
-            style={!note ? { color: 'var(--color-ink)' } : {}}>
-            {loading
-              ? <><span className="w-3 h-3 border-2 border-t-transparent rounded-full animate-spin inline-block" />Generating…</>
-              : note
-                ? <><RefreshIcon className="w-3.5 h-3.5" />Regenerate</>
-                : <><SparkleIcon className="w-3.5 h-3.5" />Generate note</>}
-          </button>
+          {(note || loading) && (
+            <button onClick={() => generate(true)} disabled={loading || !hasData}
+              className="inline-flex items-center gap-1.5 px-[14px] py-2 text-[11.5px] font-medium rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-ts bg-bg-h border border-bd hover:text-tp">
+              {loading
+                ? <><span className="w-3 h-3 border-2 border-t-transparent rounded-full animate-spin inline-block" />Generating…</>
+                : <><RefreshIcon className="w-3.5 h-3.5" aria-hidden="true" />Regenerate</>}
+            </button>
+          )}
         </div>
       </div>
 

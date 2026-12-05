@@ -14,9 +14,9 @@ test('formatMarketCap matches the static figure style', () => {
   assert.equal(formatMarketCap(0), null);
 });
 
-test('normaliser converts JSE cents to rand and drops non-positive P/E', () => {
+test('normaliser preserves Yahoo ZAR marketCap for ZAc tickers and drops non-positive P/E', () => {
   assert.deepEqual(
-    normaliseFundamentals({ trailingPE: 9.437, marketCap: 37_200_000_000_000, currency: 'ZAc' }),
+    normaliseFundamentals({ trailingPE: 9.437, marketCap: 372_000_000_000, currency: 'ZAc' }),
     { pe: 9.4, marketCapZar: 372_000_000_000, currency: 'ZAc' },
   );
   assert.equal(normaliseFundamentals({ trailingPE: -4.2, marketCap: 1e12, currency: 'ZAc' }).pe, null);
@@ -24,7 +24,7 @@ test('normaliser converts JSE cents to rand and drops non-positive P/E', () => {
 });
 
 test('normaliser reads quoteSummary { raw, fmt } values', () => {
-  const out = normaliseFundamentals({ trailingPE: { raw: 28.41, fmt: '28.41' }, marketCap: { raw: 1.42e14 }, currency: 'ZAc' });
+  const out = normaliseFundamentals({ trailingPE: { raw: 28.41, fmt: '28.41' }, marketCap: { raw: 1.42e12 }, currency: 'ZAc' });
   assert.equal(out.pe, 28.4);
   assert.equal(out.marketCapZar, 1.42e12);
 });

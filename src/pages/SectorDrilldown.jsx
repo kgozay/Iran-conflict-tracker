@@ -70,7 +70,7 @@ const SPOT = {
 
 export default function SectorDrilldown({
   stocks, hasData, onFetch, sparklines, timeframe = '1D',
-  drillSector, setDrillSector,
+  drillSector, setDrillSector, drillTicker, setDrillTicker,
 }) {
   const [localActive, setLocalActive] = useState('All');
   const active = drillSector ?? localActive;
@@ -178,16 +178,16 @@ export default function SectorDrilldown({
   return (
     <div className="p-4 sm:p-6 lg:p-[32px_36px] flex flex-col gap-5 animate-fadeUp">
 
-      {/* Sector selector: each pill carries its own move so readers can pick where to look */}
-      <div role="group" aria-label="Choose a sector" className="flex flex-wrap gap-1.5">
+      {/* Sector selector: single-row scroll with fade on mobile, wrapped on desktop */}
+      <div role="group" aria-label="Choose a sector" className="flex sm:flex-wrap gap-1.5 pill-strip-mobile scrollbar-none">
         {SECTOR_TABS.map(tab => {
           const t = tabStats[tab];
           const isActive = active === tab;
           return (
-            <button key={tab} type="button" onClick={() => setActive(tab)}
+            <button key={tab} type="button" onClick={() => { setActive(tab); setDrillTicker?.(null); }}
               aria-pressed={isActive}
               className={clsx(
-                'min-h-11 sm:min-h-9 inline-flex items-center gap-2 px-3.5 py-[6px] text-[12.5px] font-medium rounded-full border transition-all cursor-pointer',
+                'shrink-0 snap-start min-h-11 sm:min-h-9 inline-flex items-center gap-2 px-3.5 py-[6px] text-[12.5px] font-medium rounded-full border transition-colors cursor-pointer',
                 isActive ? 'border-transparent' : 'border-bd text-ts hover:text-tp hover:border-ts',
               )}
               style={isActive ? { background: 'var(--color-paper)', color: 'var(--color-ink)' } : {}}>
@@ -336,7 +336,14 @@ export default function SectorDrilldown({
         ) : (
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
             {sortedCards.map(s => (
-              <StockCard key={s.ticker} stock={s} change={s._chg} period={timeframe} sparkline={sparklines?.[s.ticker]} />
+              <StockCard
+                key={s.ticker}
+                stock={s}
+                change={s._chg}
+                period={timeframe}
+                sparkline={sparklines?.[s.ticker]}
+                highlighted={drillTicker === s.ticker}
+              />
             ))}
           </div>
         )}

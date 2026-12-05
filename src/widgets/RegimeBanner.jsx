@@ -183,7 +183,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
 
       {/* Subtle ambient radial background glow */}
       <div
-        className="absolute -top-20 -left-20 w-80 h-80 rounded-full pointer-events-none opacity-[0.12] transition-all duration-700 blur-3xl"
+        className="absolute -top-16 -left-16 w-56 h-56 rounded-full pointer-events-none opacity-[0.09] transition-opacity duration-700 blur-3xl"
         style={{
           background: `radial-gradient(circle, ${toneHex} 0%, transparent 70%)`
         }}
@@ -348,7 +348,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
             >
               {/* Floating pill badge */}
               <div
-                className="absolute -top-7 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border shadow-md whitespace-nowrap bg-[#09090b]/90 backdrop-blur-md"
+                className="absolute -top-7 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border shadow-md whitespace-nowrap bg-bg/95 backdrop-blur-md"
                 style={{
                   borderColor: `${toneHex}60`,
                   color: toneHex,
@@ -360,7 +360,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
 
               {/* Glowing circular thumb bead */}
               <div
-                className="w-[16px] h-[16px] rounded-full bg-[#09090b] flex items-center justify-center transition-transform hover:scale-110"
+                className="w-[16px] h-[16px] rounded-full bg-bg flex items-center justify-center transition-transform hover:scale-110"
                 style={{
                   border: `3px solid ${toneHex}`,
                   boxShadow: `0 0 10px ${toneHex}`
@@ -457,12 +457,12 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
               })}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-white/[0.06]">
+            <div className="mt-4 pt-3 border-t border-bd">
               <div className="text-[11.5px] font-mono uppercase tracking-wider text-tm">All Current Transmission Drivers</div>
               {topDrivers.length ? (
-                <ul className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <ul className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
                   {topDrivers.map(driver => (
-                    <li key={`${driver.bucket}-${driver.label}`} className="flex items-start justify-between gap-3 text-[12px] border-b border-white/[0.04] pb-2">
+                    <li key={`${driver.bucket}-${driver.label}`} className="flex items-start justify-between gap-3 text-[12px] border-b border-bd pb-2">
                       <span><span className="text-tp font-medium">{driver.label}</span><span className="text-tm">: {driver.reason}</span></span>
                       <span className={clsx('font-mono flex-shrink-0 font-semibold', driver.weightedImpact >= 0 ? 'text-bull' : 'text-bear')}>
                         {driver.weightedImpact > 0 ? '+' : ''}{driver.weightedImpact}
