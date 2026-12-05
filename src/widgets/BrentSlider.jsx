@@ -198,7 +198,12 @@ export default function BrentSlider({ liveBrent, stocks = [], cisInput = null, l
               The shock is added to today&apos;s moves as if it happened in one session, then scored with the same CIS formula.
             </p>
             <button type="button" onClick={resetToLive} disabled={!isShocked}
-              className="min-h-9 px-3 py-1 font-mono text-[11px] rounded-lg border border-purple-400/50 text-purple-400 bg-purple-600/10 hover:bg-purple-600/20 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              className={clsx(
+                'min-h-9 px-3 py-1 font-mono text-[11px] rounded-lg border transition-colors',
+                isShocked
+                  ? 'border-warn/50 text-warn bg-warn/10 hover:bg-warn/15 cursor-pointer'
+                  : 'border-bd text-ts bg-bg-h opacity-70 cursor-not-allowed',
+              )}>
               Reset to live
             </button>
           </div>

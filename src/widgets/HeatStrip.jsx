@@ -12,7 +12,17 @@ const ROW_CLS = 'grid items-center gap-[14px] w-full text-left';
 const ROW_STYLE = { gridTemplateColumns: 'minmax(72px, 120px) 1fr 56px 14px' };
 
 function Row({ onClick, ariaLabel, children }) {
-  if (!onClick) return <div className={ROW_CLS} style={ROW_STYLE}>{children}<span /></div>;
+  if (!onClick) {
+    return (
+      <div
+        className={clsx(ROW_CLS, 'min-h-9 -mx-2 px-2')}
+        style={{ ...ROW_STYLE, width: 'calc(100% + 1rem)' }}
+      >
+        {children}
+        <span aria-hidden="true" />
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -27,9 +37,14 @@ function Row({ onClick, ariaLabel, children }) {
   );
 }
 
-export default function HeatStrip({ sectors, assets, onOpenSector }) {
-  const benchmark = assets?.jseTop40?.isLive && Number.isFinite(assets.jseTop40.changePct)
-    ? [{ key: 'jseTop40', label: 'JSE Top 40', isMkt: true, isRef: true, chg: +assets.jseTop40.changePct.toFixed(2) }]
+export default function HeatStrip({ sectors, assets, timeframe = '1D', onOpenSector }) {
+  const benchChg = timeframe === '5D'
+    ? assets?.jseTop40?.changePct5D
+    : timeframe === '20D'
+      ? assets?.jseTop40?.changePct20D
+      : assets?.jseTop40?.changePct;
+  const benchmark = assets?.jseTop40?.isLive && Number.isFinite(benchChg)
+    ? [{ key: 'jseTop40', label: 'JSE Top 40', isMkt: true, isRef: true, chg: +benchChg.toFixed(2) }]
     : [];
   const rows = [
     ...benchmark,
@@ -47,7 +62,7 @@ export default function HeatStrip({ sectors, assets, onOpenSector }) {
         <div className="font-serif text-[22px] text-tp leading-[1.1]">
           Sector <span className="italic text-warn">breadth</span>
         </div>
-        <span className="text-[12px] text-tm">1D · equal-weight</span>
+        <span className="text-[12px] text-tm">{timeframe} · equal-weight</span>
       </div>
       {onOpenSector && (
         <p className="-mt-2.5 mb-3 text-[12px] text-tm">Select a sector to open its drilldown.</p>

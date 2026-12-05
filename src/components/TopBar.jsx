@@ -86,7 +86,7 @@ export default function TopBar({
   const loadingText = isLoading && progress ? ` · ${progress}` : '';
 
   return (
-    <header className="relative z-30 bg-bg/95 border-b border-bd flex-shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between px-4 sm:px-6 lg:px-8 py-4 lg:py-[18px] gap-3 lg:gap-4 backdrop-blur-[24px] backdrop-saturate-[160%]">
+    <header className="relative z-30 bg-bg/95 border-b border-bd flex-shrink-0 flex flex-col lg:flex-row lg:items-center lg:justify-between px-4 sm:px-6 lg:px-8 py-4 lg:min-h-[88px] lg:py-3 gap-3 lg:gap-4 backdrop-blur-[24px] backdrop-saturate-[160%]">
 
       {/* ── Left: hamburger + eyebrow + title (magazine cover treatment) ── */}
       <div className="flex items-center gap-2.5 min-w-0 w-full lg:w-auto">
@@ -133,10 +133,11 @@ export default function TopBar({
       <div className="w-full lg:w-auto flex-shrink-0 flex flex-wrap items-center gap-2 lg:gap-2.5">
         {page === 'macro' ? (
           <span
-            className="min-h-11 inline-flex items-center px-3.5 border border-bd rounded-lg text-[12px] text-tm"
+            className="min-h-11 inline-flex items-center px-3 sm:px-3.5 border border-bd rounded-lg text-[12px] text-tm whitespace-nowrap"
             title="Transmission thresholds are calibrated on one-day moves"
           >
-            Showing <strong className="ml-1 font-semibold text-tp">1-day moves</strong>
+            <span className="sm:hidden font-semibold text-tp">1D moves</span>
+            <span className="hidden sm:inline">Showing <strong className="ml-1 font-semibold text-tp">1-day moves</strong></span>
           </span>
         ) : (
           <PeriodSelect value={timeframe} onChange={setTimeframe} />

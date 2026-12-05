@@ -9,9 +9,9 @@ import { weeklyTrajectory, combineTrajectories } from '../utils/cisSeries.js';
 const SERIES_COLOR = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
 const fmt = v => v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
-function StatusLine({ status, error }) {
-  if (status === 'loading') return <p className="text-[12px] text-tm font-mono m-0">Rebuilding daily CIS from market history…</p>;
-  if (status === 'error') return <p className="text-[12px] text-bear font-mono m-0">Couldn&apos;t load market history: {error}. This view needs the deployed API (vercel dev or Vercel).</p>;
+function StatusLine({ status, error, hasRows }) {
+  if (status === 'loading' && !hasRows) return <p className="text-[12px] text-tm font-mono m-0">Rebuilding daily CIS from market history…</p>;
+  if (status === 'error' && !hasRows) return <p className="text-[12px] text-bear font-mono m-0">Couldn&apos;t load market history: {error}. This view needs the deployed API (vercel dev or Vercel).</p>;
   return null;
 }
 
@@ -37,7 +37,7 @@ export default function CrisisComparison({ backfill }) {
       <p className="-mt-2 mb-4 text-[13px] text-ts max-w-[75ch]">
         Weekly average CIS in the weeks after each conflict began, rebuilt from daily closing prices with the same formula as the live score. Week 0 is the 7 days from the event date.
       </p>
-      <StatusLine status={backfill?.status} error={backfill?.error} />
+      <StatusLine status={backfill?.status} error={backfill?.error} hasRows={rows.length > 0} />
 
       {rows.length > 0 && (
         <>
@@ -54,7 +54,7 @@ export default function CrisisComparison({ backfill }) {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={rows} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
                 <CartesianGrid stroke="var(--color-bd)" strokeOpacity={0.5} vertical={false} />
-                <XAxis dataKey="week" tickFormatter={w => `W${w}`} tickLine={false} axisLine={false}
+                <XAxis dataKey="week" tickFormatter={w => `W${w}`} minTickGap={28} interval="preserveStartEnd" tickLine={false} axisLine={false}
                   tick={{ fill: 'var(--color-tm)', fontSize: 10, fontFamily: 'monospace' }} />
                 <YAxis domain={['auto', 'auto']} tickLine={false} axisLine={false} width={44}
                   tick={{ fill: 'var(--color-tm)', fontSize: 10, fontFamily: 'monospace' }} />

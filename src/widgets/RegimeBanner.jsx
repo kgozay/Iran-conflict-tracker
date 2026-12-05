@@ -211,8 +211,8 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
           </span>
         </div>
 
-        {/* Confidence & Coverage Badge (Subtle pill, no harsh white stroke) */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/[0.07] text-[11px] text-ts self-start sm:self-auto font-mono">
+        {/* Confidence & Coverage Badge */}
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bg-e border border-bd text-[11px] text-ts self-start sm:self-auto font-mono">
           <span className={clsx('w-1.5 h-1.5 rounded-full', coverage >= 90 ? 'bg-bull' : coverage >= 70 ? 'bg-warn' : 'bg-bear')} />
           <span className="text-tp font-medium">{confidence} confidence</span>
           {coverage ? <span className="text-tm">· {coverage}% coverage</span> : null}
@@ -230,10 +230,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
         </div>
 
         <div className="flex flex-col justify-end pb-2">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-tm">Regime</span>
-            <span className={clsx('w-1 h-1 rounded-full', toneBg)} />
-          </div>
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-tm mb-1">Regime</div>
           <div className={clsx('font-serif italic text-[26px] sm:text-[32px] leading-none tracking-[-0.01em]', toneText)}>
             {cis.regime.toLowerCase()}
           </div>
@@ -243,7 +240,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
                 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-semibold',
                 trend.dir === 'down' ? 'bg-bear/10 text-bear border border-bear/20' :
                 trend.dir === 'up' ? 'bg-bull/10 text-bull border border-bull/20' :
-                'bg-white/[0.03] text-tm border border-white/[0.06]'
+                'bg-bg-e text-tm border border-bd'
               )}>
                 <span>{trend.dir === 'down' ? '↓' : trend.dir === 'up' ? '↑' : '→'}</span>
                 <span>{Math.abs(trend.delta)} pts</span>
@@ -267,7 +264,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
       {/* Telemetry Briefing: Soft surface cards with whisper-level borders */}
       <div className="relative z-10 mt-5 grid grid-cols-1 lg:grid-cols-[0.85fr_1.15fr] gap-3">
         {/* What changed */}
-        <div className="rounded-xl bg-white/[0.025] border border-white/[0.06] p-3.5 flex flex-col justify-between">
+        <div className="rounded-xl bg-bg-e border border-bd p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10.5px] font-mono font-semibold uppercase tracking-[0.08em] text-tm">What Changed</span>
             <span className="text-[9.5px] font-mono text-tx">momentum</span>
@@ -278,7 +275,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
         </div>
 
         {/* Top drivers */}
-        <div className="rounded-xl bg-white/[0.025] border border-white/[0.06] p-3.5 flex flex-col justify-between">
+        <div className="rounded-xl bg-bg-e border border-bd p-3.5 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10.5px] font-mono font-semibold uppercase tracking-[0.08em] text-tm">What is moving the score</span>
             <span className="text-[9.5px] font-mono text-tx">{visibleDrivers.length} largest</span>
@@ -288,7 +285,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
               {visibleDrivers.map((driver, idx) => (
                 <span
                   key={`${driver.bucket}-${driver.label}`}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.07] px-2.5 py-1 text-[11.5px] sm:text-[12px] text-ts transition-colors"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg bg-bg-h border border-transparent hover:border-bd-x px-2.5 py-1 text-[11.5px] sm:text-[12px] text-ts transition-colors"
                 >
                   <span className="text-tm font-mono text-[9.5px]">#{idx + 1}</span>
                   <span className="text-tp font-medium">{driver.label}</span>
@@ -308,7 +305,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
       </div>
 
       {/* Bipolar Spectrum Meter: Panoramic dial sitting directly on surface, NO heavy bounding box */}
-      <div className="relative z-10 mt-6 pt-4 border-t border-white/[0.06]">
+      <div className="relative z-10 mt-6 pt-4 border-t border-bd">
         <div className="flex justify-between items-center text-[10.5px] font-mono text-tm uppercase tracking-[0.08em] mb-2">
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: toneHex }} />
@@ -322,13 +319,13 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
         {/* Gauge Track */}
         <div className="relative pt-6 pb-1">
           <div
-            className="relative h-[8px] rounded-full overflow-visible border border-white/[0.08] shadow-inner"
+            className="relative h-[8px] rounded-full overflow-visible border border-bd shadow-inner"
             style={{
-              background: 'linear-gradient(90deg, rgba(249,112,112,0.22) 0%, rgba(249,112,112,0.06) 38%, rgba(255,255,255,0.04) 50%, rgba(52,211,153,0.06) 62%, rgba(52,211,153,0.22) 100%)'
+              background: 'linear-gradient(90deg, rgba(249,112,112,0.22) 0%, rgba(249,112,112,0.06) 38%, rgba(128,128,128,0.08) 50%, rgba(52,211,153,0.06) 62%, rgba(52,211,153,0.22) 100%)'
             }}
           >
             {/* Center Neutral Anchor (0) */}
-            <div className="absolute left-1/2 top-[-4px] -translate-x-1/2 w-[2px] h-[16px] bg-white/40 z-10 rounded-full" />
+            <div className="absolute left-1/2 top-[-4px] -translate-x-1/2 w-[2px] h-[16px] bg-bd-x z-10 rounded-full" />
 
             {/* Active Deflection Beam from Center */}
             <div
@@ -383,14 +380,14 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
       </div>
 
       {/* Expandable Toggle Button */}
-      <div className="relative z-10 mt-5 pt-3 border-t border-white/[0.06] flex justify-center">
+      <div className="relative z-10 mt-5 pt-3 border-t border-bd flex justify-center">
         <button
           type="button"
           onClick={() => setIsExpanded(e => !e)}
           aria-expanded={isExpanded}
-          className="flex items-center gap-2 min-h-9 px-4 py-1.5 text-[12px] font-medium text-ts hover:text-tp bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/[0.15] rounded-full transition-all cursor-pointer select-none"
+          className="flex items-center gap-2 min-h-9 px-4 py-1.5 text-[12px] font-medium text-ts hover:text-tp bg-bg-e hover:bg-bg-h border border-bd hover:border-bd-x rounded-full transition-colors cursor-pointer select-none"
         >
-          <svg className={clsx("w-3.5 h-3.5 transition-transform duration-300", isExpanded ? "rotate-180" : "")} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className={clsx("w-3.5 h-3.5 transition-transform duration-300", isExpanded ? "rotate-180" : "")} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
           {isExpanded ? 'Hide breakdown' : 'How is this score calculated? View breakdown & playbook'}
@@ -399,8 +396,8 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
 
       {/* Expanded Trajectory Chart, Component Math, and Playbook Tray */}
       {isExpanded && (
-        <div className="relative z-10 mt-5 pt-5 border-t border-white/[0.06] grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] gap-5 animate-fadeUp">
-          <div className="lg:col-span-2 bg-white/[0.025] border border-white/[0.06] rounded-xl p-4 sm:p-5">
+        <div className="relative z-10 mt-5 pt-5 border-t border-bd grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] gap-5 animate-fadeUp">
+          <div className="lg:col-span-2 bg-bg-e border border-bd rounded-xl p-4 sm:p-5">
             <div className="font-semibold text-[13px] text-tp flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-warn" />
               How the Conflict Impact Score is calculated
@@ -417,11 +414,11 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
                 const sBg = componentBg(score);
 
                 return (
-                  <div key={key} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5 flex flex-col justify-between">
+                  <div key={key} className="rounded-xl border border-bd bg-bg-c p-3.5 flex flex-col justify-between">
                     <div>
                       <div className="flex justify-between items-center text-[11.5px] font-mono text-tm mb-1">
                         <span className="capitalize font-medium text-tp">{label}</span>
-                        <span className="bg-white/[0.04] px-1.5 py-0.5 rounded text-[10px]">{wt} weight</span>
+                        <span className="bg-bg-h px-1.5 py-0.5 rounded text-[10px]">{wt} weight</span>
                       </div>
                       <div className="flex items-baseline justify-between mt-1.5">
                         <div className={clsx('font-mono text-[22px] font-bold', sColor)}>
@@ -438,9 +435,9 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
                     </div>
 
                     {/* Mini Bipolar Deflection Bar */}
-                    <div className="mt-3 pt-2 border-t border-white/[0.06]">
-                      <div className="relative h-[4px] bg-white/[0.06] rounded-full overflow-hidden">
-                        <div className="absolute left-1/2 top-0 w-px h-full bg-white/20 z-10" />
+                    <div className="mt-3 pt-2 border-t border-bd">
+                      <div className="relative h-[4px] bg-bg-h rounded-full overflow-hidden">
+                        <div className="absolute left-1/2 top-0 w-px h-full bg-bd-x z-10" />
                         <div
                           className={clsx('absolute top-0 h-full rounded-full transition-all duration-300', sBg)}
                           style={{ left: `${sLeft}%`, width: `${sWidth}%`, opacity: 0.9 }}
@@ -481,11 +478,11 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
               CIS Historical Trajectory
             </div>
             {(!cisChartData || cisChartData.length === 0) ? (
-              <div className="h-[180px] flex items-center justify-center bg-white/[0.02] rounded-xl border border-white/[0.06] text-tm text-[12px] font-mono">
+              <div className="h-[180px] flex items-center justify-center bg-bg-e rounded-xl border border-bd text-tm text-[12px] font-mono">
                 No history points logged yet. Trigger active refreshes.
               </div>
             ) : (
-              <Suspense fallback={<div className="h-[180px] rounded-xl bg-white/[0.02] animate-pulse" />}>
+              <Suspense fallback={<div className="h-[180px] rounded-xl bg-bg-e animate-pulse" />}>
                 <RegimeHistoryChart data={cisChartData} events={visibleEvents} toneVar={toneVar} toneHex={toneHex} />
               </Suspense>
             )}
@@ -493,7 +490,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
           </div>
 
           {/* Right: Portfolio Hedging Playbook */}
-          <div className="flex flex-col bg-white/[0.025] rounded-xl border border-white/[0.06] p-4 sm:p-5 justify-between">
+          <div className="flex flex-col bg-bg-e rounded-xl border border-bd p-4 sm:p-5 justify-between">
             <div>
               <div className="text-[11.5px] font-mono font-semibold text-ts mb-2 tracking-[0.08em] uppercase flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: toneHex }} />
@@ -511,7 +508,7 @@ export default function RegimeBanner({ cis, hasData, cisChartData, cisServerInfo
                 ))}
               </ul>
             </div>
-            <div className="font-mono text-[10.5px] text-tm mt-4 pt-2.5 border-t border-white/[0.06]">
+            <div className="font-mono text-[10.5px] text-tm mt-4 pt-2.5 border-t border-bd">
               Allocations dynamically calibrate with live CIS shifts.
             </div>
           </div>

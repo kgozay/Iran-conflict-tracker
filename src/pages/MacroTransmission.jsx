@@ -401,7 +401,7 @@ function MacroStrip({ assets, hasData }) {
     { label:'Gold Spot',    key:'gold',      asset: assets.gold,      inv: false },
     { label:'Platinum',     key:'platinum',  asset: assets.platinum,  inv: false },
     { label:'Palladium',    key:'palladium', asset: assets.palladium, inv: false },
-    { label:'PGM Basket',   key:'pgm',       asset: { price: pgmPrice, changePct: pgmPct, source: '60/40 blend' }, inv: false },
+    { label:'PGM Basket',   key:'pgm',       asset: { price: pgmPrice, changePct: pgmPct, source: '60/40', sourceTitle: '60% Platinum / 40% Palladium synthetic basket' }, inv: false },
     { label:'US 10Y Yield', key:'us10y',     asset: assets.us10y,     inv: true  },
   ];
 
@@ -448,9 +448,13 @@ function MacroStrip({ assets, hasData }) {
               </div>
             </div>
 
-            <div className="text-[10.5px] font-mono text-ts flex items-center justify-between gap-1 pt-1 border-t border-bd/60 mt-1">
-              <span className="truncate">{priceStr ?? '—'}</span>
-              {src && <span className="text-[10px] text-tx whitespace-nowrap shrink-0">{src}</span>}
+            <div className="text-[10.5px] font-mono text-ts flex items-center justify-between gap-1.5 pt-1 border-t border-bd/60 mt-1">
+              <span className="whitespace-nowrap">{priceStr ?? '—'}</span>
+              {src && (
+                <span className="text-[10px] text-tx whitespace-nowrap shrink-0" title={asset?.sourceTitle || src}>
+                  {src}
+                </span>
+              )}
             </div>
           </SpotlightCard>
         );
@@ -721,12 +725,14 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
           {tabs.map(t => (
             <button
               key={t.id}
+              id={`macro-tab-${t.id}`}
               type="button"
               role="tab"
               aria-selected={activeTab === t.id}
+              aria-controls={`macro-panel-${t.id}`}
               onClick={() => setActiveTab(t.id)}
               className={clsx(
-                'min-h-11 px-[18px] py-[8px] text-[13px] font-medium rounded-lg transition-all cursor-pointer select-none',
+                'min-h-11 px-2.5 sm:px-[18px] py-[8px] text-[12px] sm:text-[13px] leading-tight text-center font-medium rounded-lg transition-all cursor-pointer select-none flex items-center justify-center',
                 activeTab === t.id
                   ? 'bg-bd text-tp shadow-sm font-semibold'
                   : 'text-ts hover:text-tp hover:bg-bg-h'
@@ -740,7 +746,7 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
 
       {/* Tab 1: Transmission channels */}
       {activeTab === 'channels' && (
-        <div className="flex flex-col gap-4 animate-fadeUp">
+        <div role="tabpanel" id="macro-panel-channels" aria-labelledby="macro-tab-channels" className="flex flex-col gap-4 animate-fadeUp">
           {/* At-a-glance: which channels are firing right now */}
           <section aria-label="Channel summary" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -804,7 +810,7 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
 
       {/* Tab 2: Scenario simulator */}
       {activeTab === 'simulator' && (
-        <div className="animate-fadeUp">
+        <div role="tabpanel" id="macro-panel-simulator" aria-labelledby="macro-tab-simulator" className="animate-fadeUp">
           <BrentSlider
             liveBrent={assets.brent}
             stocks={stocks}
@@ -816,15 +822,15 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
 
       {/* Alert thresholds are calculated from the current market snapshot. */}
       {activeTab === 'analogues' && (
-        <div className="animate-fadeUp">
+        <div role="tabpanel" id="macro-panel-analogues" aria-labelledby="macro-tab-analogues" className="animate-fadeUp">
           <Card spotlight={false}>
             <div className="flex items-baseline justify-between mb-[18px]">
               <div className="font-serif text-[22px] text-tp leading-[1.1]">
                 Alert <span className="italic text-warn">status</span>
               </div>
               {hasData && (
-                <span className="text-[11px] font-semibold text-bear">
-                  {triggeredCount} of {Object.keys(THEMATIC_META).length}
+                <span className={clsx('text-[11px] font-semibold font-mono', triggeredCount > 0 ? 'text-bear' : 'text-tm')}>
+                  {triggeredCount} of {Object.keys(THEMATIC_META).length} triggered
                 </span>
               )}
             </div>
@@ -867,19 +873,19 @@ export default function MacroTransmission({ assets, alerts, hasData, history, st
 
       {/* Tab 3: Correlation Heatmap */}
       {activeTab === 'correlation' && (
-        <div className="animate-fadeUp">
+        <div role="tabpanel" id="macro-panel-correlation" aria-labelledby="macro-tab-correlation" className="animate-fadeUp">
           <CorrelationHeatmap history={history} stocks={stocks} />
         </div>
       )}
 
       {activeTab === 'crisis' && (
-        <div className="animate-fadeUp">
+        <div role="tabpanel" id="macro-panel-crisis" aria-labelledby="macro-tab-crisis" className="animate-fadeUp">
           <CrisisComparison backfill={backfill} />
         </div>
       )}
 
       {activeTab === 'backtest' && (
-        <div className="animate-fadeUp">
+        <div role="tabpanel" id="macro-panel-backtest" aria-labelledby="macro-tab-backtest" className="animate-fadeUp">
           <CISBacktest backfill={backfill} cisHistory={cisHistory} />
         </div>
       )}

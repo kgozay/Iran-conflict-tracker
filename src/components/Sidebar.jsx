@@ -99,7 +99,7 @@ export default function Sidebar({
       </button>
 
       {/* ── Brand block ─────────────────────────────────────────── */}
-      <div className="px-[22px] py-[19px] pr-14 lg:pr-[22px] border-b border-bd">
+      <div className="px-[22px] py-[19px] pr-14 lg:pr-[22px] lg:h-[88px] lg:py-0 border-b border-bd flex items-center">
         <div className="min-w-0">
           <div className="font-serif text-[22px] text-tp leading-none tracking-[-0.015em] whitespace-nowrap">
             Conflict <span className="italic text-warn">Watch</span>

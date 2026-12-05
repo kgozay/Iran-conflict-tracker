@@ -259,18 +259,28 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines, onSele
                 <th key={col.key} scope="col"
                   aria-sort={sort.key === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   className={clsx(
-                    'text-[11px] font-medium text-tm tracking-[0.05em] uppercase pb-2',
-                    col.key === 'changePct' ? 'pl-1 pr-4' : col.key === 'sector' ? 'pl-3 pr-2' : 'px-1.5',
+                    'text-[11px] font-medium text-tm tracking-[0.05em] uppercase pb-2 align-middle',
+                    col.key === 'price'
+                      ? 'pl-1.5 pr-4'
+                      : col.key === 'changePct'
+                        ? 'pl-3 pr-4'
+                        : col.key === 'sector'
+                          ? 'pl-3 pr-2'
+                          : 'px-1.5',
                     col.align === 'right' ? 'text-right' : 'text-left',
                     col.hideMobile && 'hidden sm:table-cell',
                     col.hideTablet && 'hidden md:table-cell',
                   )}>
-                  {col.key === 'spark' ? col.label : (
+                  {col.key === 'spark' ? (
+                    <span className="inline-flex items-center justify-end py-1 leading-none uppercase tracking-[0.05em]">
+                      {col.label}
+                    </span>
+                  ) : (
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
                       className={clsx(
-                        'min-h-11 sm:min-h-0 inline-flex items-center py-1 select-none hover:text-ts focus-visible:text-warn',
+                        'min-h-11 sm:min-h-0 inline-flex items-center py-1 leading-none uppercase tracking-[0.05em] select-none hover:text-ts focus-visible:text-warn cursor-pointer',
                         col.align === 'right' && 'justify-end',
                       )}
                     >
@@ -318,8 +328,8 @@ export default function Watchlist({ stocks, timeframe = '1D', sparklines, onSele
                       </span>
                     ) : <span className="text-tm text-[12px]">—</span>}
                   </td>
-                  <td className="py-3 px-1.5 text-right font-mono text-[13px] font-semibold text-tp num">{fmtP(s.price)}</td>
-                  <td className={clsx('py-3 pl-1 pr-4 text-right font-mono text-[13px] font-semibold num', chg == null ? 'text-tm' : isUp ? 'text-bull' : 'text-bear')}>
+                  <td className="py-3 pl-1.5 pr-4 text-right font-mono text-[13px] font-semibold text-tp num whitespace-nowrap">{fmtP(s.price)}</td>
+                  <td className={clsx('py-3 pl-3 pr-4 text-right font-mono text-[13px] font-semibold num whitespace-nowrap', chg == null ? 'text-tm' : isUp ? 'text-bull' : 'text-bear')}>
                     {chg == null ? '—' : `${isUp ? '+' : ''}${chg.toFixed(2)}%`}
                   </td>
                   <td className="py-3 pl-3 pr-2 text-right text-[12px] text-ts whitespace-nowrap">{s.sector}</td>
